@@ -41,6 +41,23 @@ test("filter and sort", () => {
   assert.deepEqual(sortRows(rows, "hoursWorked", "asc").map((r) => r.employee), ["B", "AB", "A"]);
 });
 
+test("employee details combine district, store and title with employee and date filters", () => {
+  const rows = [
+    { employee: "Alex", district: "North", store: "One", title: "Lead", date: "2026-10-02" },
+    { employee: "Alex", district: "South", store: "One", title: "Lead", date: "2026-10-02" },
+    { employee: "Alex", district: "North", store: "Two", title: "Lead", date: "2026-10-02" },
+    { employee: "Alex", district: "North", store: "One", title: "Associate", date: "2026-10-02" },
+    { employee: "Alex", district: "North", store: "One", title: "Lead", date: "2026-10-03" },
+    { employee: "Blake", district: "North", store: "One", title: "Lead", date: "2026-10-02" },
+  ];
+  assert.deepEqual(filterRows(rows, {
+    district: "North", store: "One", title: "Lead", employee: "ale", from: "2026-10-02", to: "2026-10-02",
+  }), [rows[0]]);
+  assert.deepEqual(filterRows(rows, { district: "North", store: "One", title: "Lead" }),
+    filterDistrictRows(rows, { district: "North", store: "One", title: "Lead" }));
+  assert.deepEqual(filterRows(rows), rows);
+});
+
 test("district filters and employee summaries", () => {
   const rows = [
     { employee: "A", district: "North", store: "One", title: "Associate", date: "2026-10-01", hoursScheduled: 8, hoursWorked: 7, totalTime: "6:00", showroomTime: "4:30", backroomTime: "1:30" },

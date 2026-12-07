@@ -48,14 +48,10 @@ export function formatDuration(v) {
   return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
 }
 
-/** Filter by employee substring and inclusive ISO date range. */
-export function filterRows(rows, { employee = "", from = "", to = "" } = {}) {
+/** Filter by employee substring, district, store, title, and inclusive ISO date range. */
+export function filterRows(rows, { employee = "", ...filters } = {}) {
   const q = employee.trim().toLowerCase();
-  return rows.filter((r) => {
-    const d = (r.date || "").slice(0, 10);
-    return (!q || (r.employee || "").toLowerCase().includes(q)) &&
-      (!from || d >= from) && (!to || d <= to);
-  });
+  return filterDistrictRows(rows, filters).filter((r) => !q || (r.employee || "").toLowerCase().includes(q));
 }
 
 /** Filter district summaries by their source row's district, store, title, and inclusive date range. */

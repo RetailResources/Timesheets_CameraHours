@@ -11,7 +11,7 @@ npm start        # http://localhost:3000
 npm test         # parsing/formatting tests
 ```
 
-The app reads `data/timesheets.json`, which is already generated from the two reports. Click a column header to sort; filter by employee name and date range. Blank values show as `—`.
+The app reads `data/timesheets.json`, which is already generated from the two reports. Click a column header to sort. Employee Details and Employee Summary share district, store, title, and date filters; Employee Details also filters by employee name. Blank values show as `—`.
 
 The employee summary shows each employee's distinct titles from the filtered rows in its first column, while retaining one summary row per employee.
 

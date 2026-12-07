@@ -1,4 +1,4 @@
-import { filterRows, filterDistrictRows, summarizeEmployees, totalRows, sortRows, formatClock, formatCamera, formatDate, formatNumber, formatDuration } from "./lib.js?v=4";
+import { filterRows, filterDistrictRows, summarizeEmployees, totalRows, sortRows, formatClock, formatCamera, formatDate, formatNumber, formatDuration } from "./lib.js?v=5";
 import { filterScheduleRows, scheduleWeeks, summarizeSchedules, sortSchedules, scheduleCounts } from "./schedules.js?v=4";
 
 const COLUMNS = [
@@ -56,7 +56,7 @@ function setMode(mode) {
   $("district-mode").setAttribute("aria-pressed", String(district));
   $("schedule-mode").setAttribute("aria-pressed", String(schedules));
   $("employee-filter").hidden = mode !== "employee";
-  for (const id of ["district-filter", "store-filter", "title-filter"]) $(id).hidden = !district;
+  for (const id of ["district-filter", "store-filter", "title-filter"]) $(id).hidden = schedules;
   for (const id of ["schedule-district-filter", "schedule-store-filter", "schedule-title-filter", "schedule-note"]) $(id).hidden = !schedules;
   for (const id of ["from-filter", "to-filter"]) $(id).hidden = schedules;
   $("title").textContent = schedules ? "Weekly Schedule Summary" : district ? "Employee Hours Summary" : "Employee Timesheets & Camera Hours";
@@ -75,15 +75,16 @@ function render() {
     return;
   }
   const district = state.mode === "district";
+  const filters = {
+    district: $("district").value,
+    store: $("store").value,
+    title: $("job-title").value,
+    from: $("from").value,
+    to: $("to").value,
+  };
   const filtered = district
-    ? filterDistrictRows(state.rows, {
-      district: $("district").value,
-      store: $("store").value,
-      title: $("job-title").value,
-      from: $("from").value,
-      to: $("to").value,
-    })
-    : filterRows(state.rows, { employee: $("employee").value, from: $("from").value, to: $("to").value });
+    ? filterDistrictRows(state.rows, filters)
+    : filterRows(state.rows, { ...filters, employee: $("employee").value });
   const rows = sortRows(district ? summarizeEmployees(filtered) : filtered, state.key, state.dir);
   const columns = district ? DISTRICT_COLUMNS : COLUMNS;
   $("count").textContent = district
