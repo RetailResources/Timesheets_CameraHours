@@ -1,3 +1,5 @@
+import { sortRows } from "./lib.js?v=4";
+
 function dateString(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -70,6 +72,14 @@ export function summarizeSchedules(rows, weeks, coverage) {
       };
     }),
   })).sort((a, b) => a.district.localeCompare(b.district) || a.employee.localeCompare(b.employee));
+}
+
+export function sortSchedules(rows, key, dir) {
+  const [weekIndex, field] = key.split(":");
+  return sortRows(rows.map((row) => {
+    const value = field ? row.weeks[Number(weekIndex)][field] : row[key];
+    return { row, value: typeof value === "boolean" ? Number(value) : value };
+  }), "value", dir).map(({ row }) => row);
 }
 
 export function scheduleCounts(summaries, weekIndex) {

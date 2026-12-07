@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterScheduleRows, scheduleWeeks, summarizeSchedules, scheduleCounts } from "../public/schedules.js";
+import { filterScheduleRows, scheduleWeeks, summarizeSchedules, sortSchedules, scheduleCounts } from "../public/schedules.js";
 import { totalRows, summarizeEmployees, formatNumber } from "../public/lib.js";
 
 test("weeks start Sunday and cross month and year boundaries", () => {
@@ -23,6 +23,23 @@ test("multi-select filters combine selections and dimensions", () => {
   ];
   assert.deepEqual(filterScheduleRows(rows, { districts: ["A", "B"], stores: ["One", "Two"], titles: ["RSM"] }), rows.slice(0, 2));
   assert.deepEqual(filterScheduleRows(rows), rows);
+});
+
+test("sorts schedule columns in both directions with missing values last", () => {
+  const rows = [
+    { district: "North", employee: "Zoe", weeks: [{ scheduled: 10, worked: 2, friday: true, saturday: false }, { scheduled: 40 }] },
+    { district: "South", employee: "Amy", weeks: [{ scheduled: 2, worked: 10, friday: false, saturday: true }, { scheduled: 5 }] },
+    { district: "", employee: "Ben", weeks: [{ scheduled: null, worked: null, friday: null, saturday: null }, { scheduled: null }] },
+  ];
+  const employees = (key, dir) => sortSchedules(rows, key, dir).map((row) => row.employee);
+  assert.deepEqual(employees("district", "desc"), ["Amy", "Zoe", "Ben"]);
+  assert.deepEqual(employees("employee", "asc"), ["Amy", "Ben", "Zoe"]);
+  assert.deepEqual(employees("0:scheduled", "asc"), ["Amy", "Zoe", "Ben"]);
+  assert.deepEqual(employees("0:worked", "desc"), ["Amy", "Zoe", "Ben"]);
+  assert.deepEqual(employees("0:friday", "asc"), ["Amy", "Zoe", "Ben"]);
+  assert.deepEqual(employees("0:saturday", "desc"), ["Amy", "Zoe", "Ben"]);
+  assert.deepEqual(employees("1:scheduled", "desc"), ["Zoe", "Amy", "Ben"]);
+  assert.deepEqual(rows.map((row) => row.employee), ["Zoe", "Amy", "Ben"]);
 });
 
 test("summarizes weeks, includes each attendance row, and distinguishes missing coverage", () => {

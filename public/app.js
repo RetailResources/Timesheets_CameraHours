@@ -1,5 +1,5 @@
 import { filterRows, filterDistrictRows, summarizeEmployees, totalRows, sortRows, formatClock, formatCamera, formatDate, formatNumber, formatDuration } from "./lib.js?v=4";
-import { filterScheduleRows, scheduleWeeks, summarizeSchedules, scheduleCounts } from "./schedules.js?v=3";
+import { filterScheduleRows, scheduleWeeks, summarizeSchedules, sortSchedules, scheduleCounts } from "./schedules.js?v=4";
 
 const COLUMNS = [
   ["employee", "Employee", (v) => v || "—"],
@@ -60,7 +60,7 @@ function setMode(mode) {
   for (const id of ["schedule-district-filter", "schedule-store-filter", "schedule-title-filter", "schedule-note"]) $(id).hidden = !schedules;
   for (const id of ["from-filter", "to-filter"]) $(id).hidden = schedules;
   $("title").textContent = schedules ? "Weekly Schedule Summary" : district ? "Employee Hours Summary" : "Employee Timesheets & Camera Hours";
-  state.key = mode === "employee" ? "date" : "employee";
+  state.key = mode === "employee" ? "date" : schedules ? "district" : "employee";
   state.dir = "asc";
   render();
 }
@@ -164,7 +164,7 @@ function renderSchedules() {
     stores: selectedValues("schedule-store-filter"),
     titles: selectedValues("schedule-title-filter"),
   });
-  const rows = summarizeSchedules(filtered, weeks, coverage);
+  const rows = sortSchedules(summarizeSchedules(filtered, weeks, coverage), state.key, state.dir);
   $("count").textContent = `${rows.length} district/employee rows`;
   $("schedule-note").textContent = `Attendance report dates: ${formatDate(coverage.from)}–${formatDate(coverage.to)}. Weeks or days outside the report are shown as — and excluded from counts. Employees and filters come from the available report.`;
   const head = $("head");
@@ -176,17 +176,27 @@ function renderSchedules() {
     parent.appendChild(th);
     return th;
   };
+  const sortHeader = (text, key, parent) => {
+    const th = header(text + (key === state.key ? (state.dir === "asc" ? " ▲" : " ▼") : ""), 1, parent);
+    th.onclick = () => {
+      state.dir = state.key === key && state.dir === "asc" ? "desc" : "asc";
+      state.key = key;
+      render();
+    };
+  };
   head.classList.add("schedule-head");
-  header("District", 1, head);
-  header("Employee", 1, head);
+  sortHeader("District", "district", head);
+  sortHeader("Employee", "employee", head);
   for (const week of weeks) header(`${formatDate(week.start)} – ${formatDate(week.end)}`, 4, head).className = "week-head";
   const sub = document.createElement("tr");
   sub.className = "schedule-subhead";
   header("", 1, sub);
   header("", 1, sub);
-  for (const week of weeks) {
-    for (const label of ["Hours Scheduled", "Hours Worked", "Scheduled Friday", "Scheduled Saturday"]) header(label, 1, sub);
-  }
+  weeks.forEach((week, i) => {
+    for (const [key, label] of [["scheduled", "Hours Scheduled"], ["worked", "Hours Worked"], ["friday", "Scheduled Friday"], ["saturday", "Scheduled Saturday"]]) {
+      sortHeader(label, `${i}:${key}`, sub);
+    }
+  });
   head.after(sub);
   const frag = document.createDocumentFragment();
   const addCell = (row, value, kind) => {
